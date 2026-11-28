@@ -69,6 +69,10 @@ class ResearchTest(unittest.TestCase):
             evidence = json.loads((out / "evidence.json").read_text())
             self.assertEqual(len(evidence["requests"][0]["rows"]), 2)
             self.assertIn("Synthetic demo", (out / "report.md").read_text())
+            html = (out / "report.html").read_text()
+            self.assertIn("Synthetic demo", html)
+            self.assertIn("<a href='requests.csv'>", html)
+            self.assertNotIn("Wrong", html)
 
     def test_history_and_keyword_summaries_respect_units_and_asins(self):
         base = {"endpoint": "rank-history", "subject": self.asins[0], "series": "sales_rank", "evidence_id": "E03"}

@@ -8,6 +8,7 @@ from html import escape
 import json
 
 from research_api import CATALOG
+from research_html import write_html
 
 PROVENANCE = ("evidence_id", "endpoint", "subject", "marketplace", "mode", "provider", "observed_utc")
 PRODUCT = ("asin", "title", "brand", "price", "currency", "observedAt", "rating", "reviewCount",
@@ -176,4 +177,5 @@ def write_outputs(folder, plan, results, costs):
         if excluded:
             lines += ["- Rows with missing or mismatched ASINs were omitted from normalized exports. " + ", ".join(sorted(set(excluded))) + "."]
     (folder / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    write_html(folder / "report.html", meta, asin_rows, ranges, shared, costs, results)
     return partial

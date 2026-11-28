@@ -1,6 +1,6 @@
 # Amazon ASIN sourcing research
 
-Compare up to 10 Amazon ASINs in one marketplace. Use KnowAmazon to collect product details, price history, Best Sellers Rank, reverse ASIN keywords, and search placements. Add your per-unit costs to compare FBA and FBM under base and downside assumptions. Export a Markdown report, five CSV files, and a JSON evidence ledger.
+Compare up to 10 Amazon ASINs in one marketplace. Use KnowAmazon to collect product details, price history, Best Sellers Rank, reverse ASIN keywords, and search placements. Add your per-unit costs to compare FBA and FBM under base and downside assumptions. Export offline HTML and Markdown reports, five CSV files, and a JSON evidence ledger.
 
 Requires Python 3.9+ and uses the standard library.
 
@@ -42,6 +42,7 @@ Copy `example-costs.json` and replace its assumptions. Use one currency and one 
 
 | Output | Contents |
 | --- | --- |
+| `report.html` | Browser-ready sourcing report with contribution charts, comparison tables, and evidence links. Open directly from the run folder. |
 | `report.md` | ASIN comparison, separate price and BSR ranges, overlapping reverse-ASIN terms, data gaps, request usage, and four unit-economics scenarios when costs are supplied |
 | `products.csv` | Titles, prices, currencies, observations, and variants |
 | `history.csv` | Price series and BSR points, keeping series, timestamps, and BSR categories distinct |
