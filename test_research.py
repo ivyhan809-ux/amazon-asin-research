@@ -7,7 +7,7 @@ import unittest
 
 from research_api import ResearchError, collect, plan_calls
 from research_economics import cost_inputs, scenarios
-from research_reports import write_outputs
+from research_reports import common_terms, history_ranges, write_outputs
 
 
 class ResearchTest(unittest.TestCase):
@@ -69,6 +69,25 @@ class ResearchTest(unittest.TestCase):
             evidence = json.loads((out / "evidence.json").read_text())
             self.assertEqual(len(evidence["requests"][0]["rows"]), 2)
             self.assertIn("Synthetic demo", (out / "report.md").read_text())
+
+    def test_history_and_keyword_summaries_respect_units_and_asins(self):
+        base = {"endpoint": "rank-history", "subject": self.asins[0], "series": "sales_rank", "evidence_id": "E03"}
+        rows = history_ranges([
+            {**base, "salesRankCategoryId": "101", "date": "2026-10-12T12:00:00Z", "value": 7},
+            {**base, "salesRankCategoryId": "101", "date": "2026-10-11T12:00:00Z", "value": 3},
+            {**base, "salesRankCategoryId": "102", "date": "2026-10-12T12:00:00Z", "value": 40},
+            {**base, "salesRankCategoryId": "101", "date": "2026-10-13T12:00:00Z", "value": 0},
+        ])
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[0][3:5], ("101", 7))
+        self.assertEqual(rows[0][6:9], (3, 7, 2))
+        self.assertEqual(rows[1][3:5], ("102", 40))
+        shared = common_terms([
+            {"endpoint": "reverse-asin", "subject": self.asins[0], "keyword": "Coffee Cup"},
+            {"endpoint": "reverse-asin", "subject": self.asins[0], "keyword": "coffee cup"},
+            {"endpoint": "reverse-asin", "subject": self.asins[1], "keyword": " coffee cup "},
+        ])
+        self.assertEqual(shared, [("Coffee Cup", 2, ", ".join(self.asins))])
 
     def test_economics_rounds_break_even_up_and_checks_currency(self):
         raw = json.loads(Path(__file__).with_name("example-costs.json").read_text(), parse_float=Decimal)

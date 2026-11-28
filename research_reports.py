@@ -1,6 +1,9 @@
 """Write portable research outputs and retain the evidence behind every row."""
 
 import csv
+from collections import defaultdict
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from html import escape
 import json
 
@@ -55,12 +58,54 @@ def normalized(results):
 def md(value):
     if value is None or value == "":
         return "—"
-    return escape(str(value), quote=False).replace("|", "&#124;").replace("\n", " ").replace("\r", " ")
+    value = escape(str(value), quote=False).replace("|", "&#124;").replace("\n", " ").replace("\r", " ")
+    for character in "\\`*_[\u005d":
+        value = value.replace(character, "\\" + character)
+    return value
 
 
 def table(headings, rows):
     return ["| " + " | ".join(headings) + " |", "| " + " | ".join("---" for _ in headings) + " |",
             *("| " + " | ".join(md(cell) for cell in row) + " |" for row in rows)]
+
+
+def history_ranges(history):
+    groups = defaultdict(list)
+    for row in history:
+        try:
+            value = Decimal(str(row.get("value")))
+            observed = datetime.fromisoformat(str(row.get("date")).replace("Z", "+00:00"))
+        except (InvalidOperation, ValueError):
+            continue
+        ranks = row["endpoint"] == "rank-history"
+        if not value.is_finite() or value < 0 or (ranks and value == 0):
+            continue
+        series = str(row.get("series") or "unknown")
+        dimensions = str(row.get("salesRankCategoryId") or "unknown") if ranks else str(row.get("currency") or "unknown")
+        if observed.tzinfo is None:
+            observed = observed.replace(tzinfo=timezone.utc)
+        groups[(row["subject"], row["endpoint"], series, dimensions)].append((observed, value, row["evidence_id"]))
+    rows = []
+    for (asin, endpoint, series, dimensions), points in sorted(groups.items()):
+        latest = max(points, key=lambda point: point[0])
+        values = [point[1] for point in points]
+        rows.append((asin, endpoint, series, dimensions, latest[1], latest[0].isoformat(),
+                     min(values), max(values), len(points), latest[2]))
+    return rows
+
+
+def common_terms(keywords):
+    seen = defaultdict(set)
+    labels = {}
+    for row in keywords:
+        term = row.get("keyword")
+        if row["endpoint"] != "reverse-asin" or not isinstance(term, str) or not term.strip():
+            continue
+        key = term.strip().casefold()
+        labels.setdefault(key, term.strip())
+        seen[key].add(row["subject"])
+    shared = [(labels[key], len(asins), ", ".join(sorted(asins))) for key, asins in seen.items() if len(asins) > 1]
+    return sorted(shared, key=lambda row: (-row[1], row[0].casefold()))[:10]
 
 
 def write_outputs(folder, plan, results, costs):
@@ -100,10 +145,22 @@ def write_outputs(folder, plan, results, costs):
         asin_rows.append((asin, item.get("title"), item.get("price"), item.get("currency"), len(prices), len(ranks),
                           ", ".join(categories), len(reverse), item.get("evidence_id")))
     lines += table(("ASIN", "Product", "Price", "Currency", "Price points", "BSR points", "BSR categories", "Reverse terms", "Evidence"), asin_rows)
-    lines += ["", "Match product variants and comparable units before using a competitor price. Compare BSR only within its marketplace and category. Price series stay separate in the export.",
-              "", "## Keywords", ""]
+    lines += ["", "Match product variants and comparable units before using a competitor price. Compare BSR only within its marketplace and category.",
+              "", "### Price and BSR history", ""]
+    ranges = history_ranges(history)
+    if ranges:
+        lines += table(("ASIN", "Endpoint", "Series", "Currency or BSR category", "Latest", "Latest observed",
+                        "Min", "Max", "Points", "Evidence"), ranges)
+        lines += ["", "Ranges describe returned change points. They do not estimate how long any price persisted."]
+    else:
+        lines += ["No valid dated history points were returned."]
+    lines += ["", "## Keywords", ""]
     lines += table(("Signal", "Rows"), [(endpoint, sum(row["endpoint"] == endpoint for row in keywords))
                                         for endpoint in ("reverse-asin", "keyword-volume-history", "search-results")])
+    shared = common_terms(keywords)
+    if shared:
+        lines += ["", "Up to 10 terms observed on multiple input ASINs:", ""]
+        lines += table(("Term", "ASIN count", "ASINs"), shared)
     lines += ["", "Use [keywords.csv](keywords.csv) to inspect exact vs. broad volume and organic vs. sponsored placement. Empty values indicate missing observations.", "", "## FBA and FBM scenarios", ""]
     if costs:
         lines += [f"Input basis · {md(costs[0]['basis'])}.", ""]

@@ -42,7 +42,7 @@ Copy `example-costs.json` and replace its assumptions. Use one currency and one 
 
 | Output | Contents |
 | --- | --- |
-| `report.md` | ASIN comparison, data gaps, request usage, and four unit-economics scenarios when costs are supplied |
+| `report.md` | ASIN comparison, separate price and BSR ranges, overlapping reverse-ASIN terms, data gaps, request usage, and four unit-economics scenarios when costs are supplied |
 | `products.csv` | Titles, prices, currencies, observations, and variants |
 | `history.csv` | Price series and BSR points, keeping series, timestamps, and BSR categories distinct |
 | `keywords.csv` | Reverse ASIN, volume history, and search placements with separate fields |
