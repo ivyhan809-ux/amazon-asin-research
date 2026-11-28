@@ -1,0 +1,14 @@
+{
+  "currency": "USD",
+  "basis": "Synthetic per-unit assumptions for a travel mug demo",
+  "sell_price": 29.99,
+  "landed_cost": 8,
+  "referral_rate": 0.15,
+  "advertising": 3,
+  "other_cost": 1,
+  "fba_cost": 5,
+  "fbm_cost": 7,
+  "target_margin": 0.20,
+  "downside_price": 24.99,
+  "downside_advertising": 4
+}
